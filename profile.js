@@ -1,7 +1,7 @@
 // ==========================================
 // 1. رابط التطبيق (Google Apps Script)
 // ==========================================
-const scriptURL = 'https://script.google.com/macros/s/AKfycbwG1ePJNx3cHOTbe95CCrTQ18Pd7XHaJIWkPch5aCpQxFSAWZXj9KYh9DVEzTk6gGzZSw/exec'; // استبدل برابطك
+const scriptURL = 'https://script.google.com/macros/s/AKfycbx8aD02LxWq1U9iD17VlqgcRhZ2PP5G7jlkjtdTsWxgG3EgHOUclkJw1M19FpFwTQntgQ/exec'; // استبدل برابطك
 
 // ==========================================
 // 2. بيانات المستخدم من localStorage
@@ -359,6 +359,7 @@ peer.on("open", function(id) {
         email: user.email,
         lastSeen: firebase.database.ServerValue.TIMESTAMP
     };
+    console.log("📤 رفع بيانات المستخدم إلى Firebase:", dataToSend);
     userStatusRef.set(dataToSend);
     userStatusRef.onDisconnect().remove();
 
@@ -1008,17 +1009,20 @@ if (langToggleCheckbox) {
 applyProfileLanguage();
 
 // ==========================================
-// ✨ زر التبليغ (Report Button) – مع منطق التبليغ
+// ✨ زر التبليغ (Report Button) – مع سجلات للتتبع
 // ==========================================
 if (reportBtn) {
     reportBtn.addEventListener("click", function() {
+        console.log("🔍 زر التبليغ تم الضغط عليه");
         if (!currentCallPeerId) {
             alert(currentLang === 'ar' ? "أنت لست في مكالمة حالياً للإبلاغ عن شخص." : "You are not in a call to report anyone.");
             return;
         }
 
         const reportedUser = onlineUsersData[currentCallPeerId];
+        console.log("👤 المستخدم المبلغ عنه:", reportedUser);
         if (!reportedUser || !reportedUser.email) {
+            console.error("❌ المستخدم أو بريده الإلكتروني غير موجود");
             alert(currentLang === 'ar' ? "تعذر العثور على بيانات المستخدم للتبليغ." : "Could not find user data to report.");
             return;
         }
@@ -1035,6 +1039,7 @@ if (reportBtn) {
             fetch(scriptURL, { method: 'POST', body: formData })
                 .then(response => response.text())
                 .then(result => {
+                    console.log("📨 رد الخادم (report):", result);
                     if (result === 'Reported') {
                         alert(currentLang === 'ar' ? "تم الإبلاغ بنجاح. ستقوم الإدارة بالمراجعة." : "Reported successfully. Admin will review.");
                         // إنهاء المكالمة فوراً بعد الإبلاغ
@@ -1048,8 +1053,10 @@ if (reportBtn) {
                             if (endCallBtn) endCallBtn.classList.add("hidden");
                             updateReportButtonVisibility(); // إخفاء الزر
                         }
+                    } else if (result === 'NotFound') {
+                        alert(currentLang === 'ar' ? "المستخدم غير موجود في قاعدة البيانات." : "User not found in database.");
                     } else {
-                        alert(currentLang === 'ar' ? "حدث خطأ أثناء التبليغ." : "Error reporting user.");
+                        alert(currentLang === 'ar' ? "حدث خطأ أثناء التبليغ: " + result : "Error reporting: " + result);
                     }
                 })
                 .catch(error => {
